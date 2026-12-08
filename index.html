@@ -429,7 +429,8 @@
     editing: null,
     draft: null,
     modal: null,
-    shared: false
+    shared: false,
+    readOnly: false
   };
 
   var local = { targets: {}, scenarios: {}, settings: null };
@@ -814,6 +815,25 @@
       state.settingsExists = d.exists;
       render();
     }, snapErr);
+
+    probeWriteAccess();
+  }
+
+  /* A viewer admitted only at view level reads everything and saves
+     nothing.  One small write at startup settles which it is, so the page
+     can say so before anybody types a record out. */
+  async function probeWriteAccess() {
+    if (!db) return;
+    try {
+      await db.doc("config/probe").set({ at: new Date().toISOString() });
+    } catch (e) {
+      var code = e && e.code;
+      if (code === "invalid_argument" || code === "revoked") {
+        state.readOnly = true;
+        setSync("local", "Read only");
+        render();
+      }
+    }
   }
 
   function snapErr(e) {
@@ -891,8 +911,12 @@
     var detail = e && e.message ? " Reported: " + e.message : "";
     if (code === "quota_exceeded") return "The shared database is full. Delete some records and try again." + detail;
     if (code === "resource_exhausted") return "Too many changes at once. Wait a moment and try again.";
-    if (code === "revoked") return "Your access to this CRM ended. Reload the page.";
-    if (code === "invalid_argument") return "That change was rejected." + detail;
+    if (code === "revoked") { state.readOnly = true; return "Your access to this CRM ended. Reload the page."; }
+    if (code === "invalid_argument") {
+      state.readOnly = true;
+      return "Nothing was saved. This account can open the CRM but is not allowed to write to it. " +
+        "Ask whoever shared the link to give it edit access, then reload the page." + detail;
+    }
     return "Could not save. Check your connection and try again." + detail;
   }
 
@@ -996,6 +1020,11 @@
         "This copy of the page could not reach the shared database, so nothing here is visible to anyone else and it will be lost if the browser data is cleared. " +
         'Open the CRM from your artifacts list on claude.ai to work in the shared copy. ' +
         '<button class="btn small secondary" data-act="export" type="button">Export CSV now</button></div>';
+    } else if (state.readOnly) {
+      h += '<div class="banner alarm"><strong>This account cannot save anything to the CRM.</strong> ' +
+        "Everything on these three pages is readable, but adding, editing, reordering and deleting will all be refused. " +
+        "Ask whoever shared the link to give this account edit access, then reload the page. " +
+        'Until then, copy what you need out with <button class="btn small secondary" data-act="export" type="button">Export CSV</button></div>';
     } else {
       var strays = localStrays();
       if (strays.length) {

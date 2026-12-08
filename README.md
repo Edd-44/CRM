@@ -14,6 +14,8 @@ Published as a private Claude Artifact backed by a shared, real-time database, s
 
 The page writes to the artifact's shared database when it can reach it, and the status in the masthead says which store is in use: "Live · shared" or "This device only". A page that cannot reach the shared database falls back to this browser's local storage, where nothing is visible to anyone else; it now says so in a banner across the top of the Targets page rather than only in the status pill. If records are later found in local storage that are not in the shared database, the page offers to copy them across.
 
+Saving needs more than being able to open the link. A viewer admitted only at view level reads all three pages and can write nothing at all: every add, edit, reorder and delete is refused. The page tests this with one small write as it loads and, if that write is refused, says so in a red banner and shows "Read only" in the masthead instead of letting people type records that cannot be saved.
+
 Two artifacts holding the same page hold two separate databases. Records entered in one never appear in the other; moving them means exporting to CSV from the first and importing into the second.
 
 ## Conventions
@@ -59,3 +61,5 @@ Rows can be ordered by hand. Up and down arrows sit in an Order column at the fa
 ## Publishing changes
 
 Edit `index.html`, then republish it to the same artifact URL so the team keeps the same link.
+
+Republishing is not enough on its own. The share link stays pinned to whichever version was current when it was shared, so visitors keep running the old build until the pinned version is updated from the artifact's Share menu on claude.ai. Until that is done the team sees stale behaviour and stale error messages, however many times the page is republished.
