@@ -67,3 +67,11 @@ Republishing is not enough on its own. The share link stays pinned to whichever 
 ## Telling which build someone is running
 
 The masthead carries a build stamp next to the sync indicator. Anybody reporting a problem should read it out first. If it does not match the build last published, that browser is running the pinned version from the Share menu and the behaviour being reported has already been changed.
+
+## The two artifacts
+
+The original artifact (`GU798exBg1XKyezVJUiBM3`) has a share link permanently pinned to an early build, and the pin cannot be moved from this side. It is kept only as the historical copy of the data.
+
+The live artifact is `JNoQhzuhoTAzRkHdepvMrj`, published from `.dist/crm.html`, which is a copy of `index.html` generated before publishing. All 25 targets, the base scenario and the settings were migrated into it. Publish changes to that path to keep the same URL.
+
+Because the pin is set when a link is first shared, the link must be re-shared after any change the team needs to see, or they stay on the build that was current when they first received it.
