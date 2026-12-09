@@ -63,3 +63,7 @@ Rows can be ordered by hand. Up and down arrows sit in an Order column at the fa
 Edit `index.html`, then republish it to the same artifact URL so the team keeps the same link.
 
 Republishing is not enough on its own. The share link stays pinned to whichever version was current when it was shared, so visitors keep running the old build until the pinned version is updated from the artifact's Share menu on claude.ai. Until that is done the team sees stale behaviour and stale error messages, however many times the page is republished.
+
+## Telling which build someone is running
+
+The masthead carries a build stamp next to the sync indicator. Anybody reporting a problem should read it out first. If it does not match the build last published, that browser is running the pinned version from the Share menu and the behaviour being reported has already been changed.

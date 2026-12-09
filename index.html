@@ -116,6 +116,10 @@
   .tab:hover { color: #fff; }
   .tab[aria-current="page"] { background: #fff; color: #101214; font-weight: 600; }
   .mast-tools { display: flex; align-items: center; gap: 10px; }
+  .build {
+    font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em;
+    color: rgba(255,255,255,.42); white-space: nowrap;
+  }
   .sync {
     display: inline-flex; align-items: center; gap: 7px;
     font-size: 11px; letter-spacing: .06em; text-transform: uppercase;
@@ -372,6 +376,7 @@
     </nav>
     <div class="mast-tools">
       <span class="sync" id="sync"><span class="dot"></span><span id="syncText">Connecting</span></span>
+      <span class="build" id="build" title="Which build of the CRM this browser is running"></span>
       <button class="ghost-btn" id="settingsBtn" type="button">Settings</button>
     </div>
   </div>
@@ -407,6 +412,12 @@
     coldDays: 21,
     interestCompounds: true
   };
+
+  /* Shown in the masthead so anybody reporting a problem can read out
+     which build they are actually running.  A shared link stays pinned to
+     whatever version was current when it was shared, so a stale build is
+     the first thing to rule out. */
+  var APP_BUILD = "Build 16 · 9 Dec 2026";
 
   var CURRENCIES = ["GBP", "EUR", "USD"];
   var LS_KEY = "justclaim-crm-v1";
@@ -980,16 +991,29 @@
 
   /* ============================ render ============================ */
 
+  /* Shown on every page, not just the first one, because a refused save
+     is just as confusing on the raise builder or the timeline. */
+  function accessBanner() {
+    if (!state.readOnly) return "";
+    return '<div class="banner alarm"><strong>This account cannot save anything to the CRM.</strong> ' +
+      "Everything here is readable, but adding, editing, reordering and deleting will all be refused, " +
+      "so do not type anything in expecting it to stick. " +
+      "Ask whoever shared the link to give this account edit access, then reload the page. " +
+      'Meanwhile, take a copy with <button class="btn small secondary" data-act="export" type="button">Export CSV</button></div>';
+  }
+
   function render() {
     document.querySelectorAll("#tabs .tab").forEach(function (b) {
       if (b.dataset.page === state.page) b.setAttribute("aria-current", "page");
       else b.removeAttribute("aria-current");
     });
+    var b = document.getElementById("build");
+    if (b) b.textContent = APP_BUILD;
     var app = document.getElementById("app");
     if (!state.ready) { app.innerHTML = '<div class="empty">Loading the pipeline…</div>'; return; }
-    if (state.page === "targets") app.innerHTML = viewTargets();
-    else if (state.page === "raise") app.innerHTML = viewRaise();
-    else app.innerHTML = viewTimeline();
+    if (state.page === "targets") app.innerHTML = accessBanner() + viewTargets();
+    else if (state.page === "raise") app.innerHTML = accessBanner() + viewRaise();
+    else app.innerHTML = accessBanner() + viewTimeline();
   }
 
   /* ---------- page 1 ---------- */
@@ -1020,11 +1044,6 @@
         "This copy of the page could not reach the shared database, so nothing here is visible to anyone else and it will be lost if the browser data is cleared. " +
         'Open the CRM from your artifacts list on claude.ai to work in the shared copy. ' +
         '<button class="btn small secondary" data-act="export" type="button">Export CSV now</button></div>';
-    } else if (state.readOnly) {
-      h += '<div class="banner alarm"><strong>This account cannot save anything to the CRM.</strong> ' +
-        "Everything on these three pages is readable, but adding, editing, reordering and deleting will all be refused. " +
-        "Ask whoever shared the link to give this account edit access, then reload the page. " +
-        'Until then, copy what you need out with <button class="btn small secondary" data-act="export" type="button">Export CSV</button></div>';
     } else {
       var strays = localStrays();
       if (strays.length) {
@@ -1556,9 +1575,11 @@
 
     h += "</div>";
     h += '<div class="sheet-foot">' +
-      '<button class="btn" data-act="save" type="button">' + (isNew ? "Create target" : "Save changes") + "</button>" +
-      '<button class="btn secondary" data-act="close" type="button">Cancel</button>';
-    if (!isNew) h += '<div style="margin-left:auto"></div><button class="btn danger" data-act="delete" type="button">Delete</button>';
+      '<button class="btn" data-act="save" type="button"' + (state.readOnly ? " disabled" : "") + ">" +
+      (isNew ? "Create target" : "Save changes") + "</button>" +
+      '<button class="btn secondary" data-act="close" type="button">' + (state.readOnly ? "Close" : "Cancel") + "</button>" +
+      (state.readOnly ? '<span class="hint">This account may not write to the CRM.</span>' : "");
+    if (!isNew && !state.readOnly) h += '<div style="margin-left:auto"></div><button class="btn danger" data-act="delete" type="button">Delete</button>';
     h += "</div></aside>";
 
     document.getElementById("overlay").innerHTML = h;
